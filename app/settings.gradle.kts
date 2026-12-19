@@ -31,4 +31,7 @@ pluginManagement {
 }
 
 rootProject.name = "Magisk"
-include(":apk", ":core", ":test")
+include(":wear", ":mobile", ":link")
+if (!providers.gradleProperty("pairedOnly").isPresent) {
+    include(":apk", ":core", ":test")
+}

@@ -1,0 +1,16 @@
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.type.watch" />
+    <!-- The SU policy screen must identify arbitrary installed apps, including headless services. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <application>
+        <meta-data android:name="wegisk.target" android:value="wear" />
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
+        <activity android:taskAffinity="" android:name="wegisk.Main" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

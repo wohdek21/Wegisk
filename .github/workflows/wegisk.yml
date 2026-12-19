@@ -1,0 +1,56 @@
+name: Wegisk paired APKs
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+    paths: ['app/**', '.github/workflows/wegisk.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK
+        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+      - name: Test and build both APKs with the same ephemeral signing key
+        run: |
+          ./app/gradlew -p app -PpairedOnly -PwegiskCode="$GITHUB_RUN_NUMBER" \
+            :link:testDebugUnitTest :wear:assembleDebug :mobile:assembleDebug
+      - name: Verify signatures, matching identities and absence of patch binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          for target in wear mobile; do
+            apk="app/$target/build/outputs/apk/debug/$target-debug.apk"
+            "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/$target.signers"
+            grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/$target.signers" > "$RUNNER_TEMP/$target.digest"
+            "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/$target.badging"
+            grep -F "package: name='io.github.wohdek21.wegisk'" "$RUNNER_TEMP/$target.badging"
+            unzip -Z1 "$apk" > "$RUNNER_TEMP/$target.files"
+            if grep -E '(magiskboot|boot_patch.sh|magiskinit)' "$RUNNER_TEMP/$target.files"; then exit 1; fi
+          done
+          diff "$RUNNER_TEMP/wear.digest" "$RUNNER_TEMP/mobile.digest"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Wegisk-wear-debug
+          path: app/wear/build/outputs/apk/debug/wear-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Wegisk-mobile-debug
+          path: app/mobile/build/outputs/apk/debug/mobile-debug.apk
+          if-no-files-found: error

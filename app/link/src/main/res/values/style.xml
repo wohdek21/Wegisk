@@ -1,0 +1,7 @@
+<resources>
+    <style name="Wegisk" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#69E8C3</item>
+        <item name="android:windowBackground">#05090E</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
